@@ -1,0 +1,41 @@
+- name: Deploy LAMP Stack using Docker
+  hosts: my_vm
+  tasks:
+
+    - name: Install Docker and Docker Compose
+      become: yes  # Runs the task as sudo
+      apt:
+        name:
+          - docker.io
+          - docker-compose
+        state: present #Ensures these packages are installed (but doesn't reinstall if they exist)
+        update_cache: yes #Runs apt update before installing to ensure the package list is fresh
+
+    - name: Ensure Docker service is running
+      become: yes
+      service:
+        name: docker
+        state: started
+        enabled: yes
+
+    - name: Create project directory
+      file:
+        path: /home/lobna/lamp
+        state: directory
+        owner: lobna
+        group: lobna
+        mode: '0755' #permission rwx,rx,rx
+
+    - name: Copy project files to the VM
+      synchronize:
+        src: ~/lamp/
+        dest: /home/lobna/lamp/
+      delegate_to: localhost
+
+    - name: Start the LAMP stack
+      shell: |
+        cd /home/lobna/lamp
+        docker-compose up -d
+      args: #specifies which shell to use
+        executable: /bin/bash
+
